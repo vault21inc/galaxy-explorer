@@ -32,6 +32,16 @@ const READER: TourDef = {
       completes: 'selected',
     },
     {
+      id: 'pictures',
+      title: 'Pictures',
+      text: 'Click a picture to see it filling the window. The arrow keys go through the others, a click on it shows it full size, and Esc closes it.',
+      touchText:
+        'Tap a picture to see it filling the screen. Swipe to the others, tap it to see it full size, and tap × to close it.',
+      target: { kind: 'control', name: 'images' },
+      completes: 'next',
+      needs: ['selection', 'images-shown'],
+    },
+    {
       id: 'labels',
       title: 'Labels',
       text: 'Press L to choose which labels show: the one you point at, groups too, or everything. Hold Space to see them all for a moment.',

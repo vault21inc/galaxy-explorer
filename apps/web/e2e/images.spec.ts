@@ -43,6 +43,37 @@ async function imagesOf(request: APIRequestContext, id: string) {
   ).data.images;
 }
 
+/**
+ * Uploads each file through the API and attaches it to the object in a role (the picker is
+ * covered above), the first as the cover.
+ */
+async function attach(
+  request: APIRequestContext,
+  id: string,
+  files: readonly { name: string; mimeType: string; path: string; spoiler?: boolean }[],
+) {
+  const universe = (await getJson(request, `/api/v1/objects/${id}`)) as {
+    data: { universeId: string };
+  };
+  for (const [at, file] of files.entries()) {
+    const uploaded = await request.post(`/api/v1/universes/${universe.data.universeId}/assets`, {
+      multipart: {
+        file: { name: file.name, mimeType: file.mimeType, buffer: await readFile(file.path) },
+      },
+    });
+    expect(uploaded.ok(), await uploaded.text()).toBe(true);
+    const asset = ((await uploaded.json()) as { data: { id: string } }).data;
+    const attached = await request.post(`/api/v1/entities/${id}/images`, {
+      data: {
+        assetId: asset.id,
+        role: at === 0 ? 'cover' : 'gallery',
+        isSpoiler: file.spoiler ?? false,
+      },
+    });
+    expect(attached.ok(), await attached.text()).toBe(true);
+  }
+}
+
 const toggleEditMode = (page: Page) =>
   page.getByRole('button', { name: 'Edit', exact: true }).click();
 
@@ -156,6 +187,60 @@ test.describe('images (M3-T7)', () => {
     await expect(picture).toHaveAttribute('src', /\/display\.webp$/);
     await figure.getByRole('button', { name: 'Play the animation' }).click();
     await expect(picture).toHaveAttribute('src', /\/animated\.webp$/);
+  });
+
+  test('a picture opens over the whole window, and the arrows go through the others (D-64)', async ({
+    page,
+  }) => {
+    const s = await setUp(page.request);
+    await attach(page.request, s.id, [
+      { name: 'nebula.png', mimeType: 'image/png', path: PNG },
+      { name: 'surface.png', mimeType: 'image/png', path: 'e2e/fixtures/surface-map.png' },
+      { name: 'blink.gif', mimeType: 'image/gif', path: 'e2e/fixtures/blink.gif', spoiler: true },
+    ]);
+    await page.goto(s.url);
+    await waitForFirstFrame(page);
+    const panel = page.getByRole('complementary', { name: 'Details' });
+    const section = panel.getByRole('region', { name: 'Images' });
+
+    // The spoiler is hidden, so it can't be opened and the viewer leaves it out.
+    await expect(section.getByRole('button', { name: 'View full size' })).toHaveCount(2);
+    await section.getByRole('button', { name: 'View full size' }).first().click();
+    const viewer = page.getByRole('dialog', { name: 'Image 1 of 2' });
+    await expect(viewer).toBeVisible();
+    await expect(viewer.locator('img')).toHaveAttribute('src', /\/display\.webp$/);
+    const first = await viewer.locator('img').getAttribute('src');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('dialog', { name: 'Image 2 of 2' })).toBeVisible();
+    expect(await page.getByTestId('image-viewer').locator('img').getAttribute('src')).not.toBe(
+      first,
+    );
+    // Round in a circle, and the side buttons do the same.
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('dialog', { name: 'Image 1 of 2' })).toBeVisible();
+    await page.getByRole('button', { name: 'Previous image' }).click();
+    await expect(page.getByRole('dialog', { name: 'Image 2 of 2' })).toBeVisible();
+
+    // Escape closes it; the selection and the panel stay.
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('image-viewer')).toHaveCount(0);
+    // The focus goes back to the picture that opened it.
+    await expect(section.getByRole('button', { name: 'View full size' }).first()).toBeFocused();
+    await expect(panel).toBeVisible();
+    expect(await page.evaluate(() => window.__GE_TEST__?.selectedIds() ?? [])).toEqual([s.id]);
+
+    // Revealed, the spoiler opens too, and becomes the third.
+    await section
+      .getByRole('button', { name: 'Potential spoiler image, hidden. Reveal it' })
+      .click();
+    await section.getByRole('button', { name: 'View full size' }).nth(2).click();
+    const third = page.getByRole('dialog', { name: 'Image 3 of 3' });
+    await expect(third).toBeVisible();
+    // An animation plays here, as the cover does.
+    await expect(third.locator('img')).toHaveAttribute('src', /\/animated\.webp$/);
+    await third.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByTestId('image-viewer')).toHaveCount(0);
   });
 });
 

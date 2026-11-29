@@ -24,6 +24,8 @@ export const NEEDS: Record<TourNeed, () => boolean> = {
   'in-system': () => currentLevel() === 'system',
   'in-orbit': () => currentLevel() === 'orbit',
   'away-from-galaxy': () => currentLevel() !== 'galaxy',
+  // The selection's panel shows a picture the reader can open (D-64).
+  'images-shown': () => document.querySelector('[data-tour="images"]') !== null,
 };
 
 export function needsMet(step: TourStep): boolean {

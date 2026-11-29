@@ -29,6 +29,8 @@ export const TOUR_CONTROLS = [
   'tool-map',
   'tool-history',
   'info-panel',
+  // The selection's pictures, in its panel (D-64).
+  'images',
   // The slim bar's (docs/plan/later/phone-usability.md): where SLIM_FALLBACK points instead.
   'more',
   'location',
@@ -98,6 +100,7 @@ export const TOUR_NEEDS = [
   'in-system',
   'in-orbit',
   'away-from-galaxy',
+  'images-shown',
 ] as const;
 export type TourNeed = (typeof TOUR_NEEDS)[number];
 

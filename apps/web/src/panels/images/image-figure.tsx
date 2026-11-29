@@ -22,11 +22,14 @@ export function ImageFigure({
   entityId,
   image,
   large = false,
+  onOpen,
 }: {
   entityId: string;
   image: ImageRead;
   /** The cover: the display size across the panel. Gallery images use the thumbnail. */
   large?: boolean;
+  /** Opens it over the whole window (D-64). Not offered while it's a hidden spoiler. */
+  onOpen?: (trigger: HTMLElement) => void;
 }) {
   const { policy, reveal, marked } = useSpoilerContext();
   const key = spoilerKeys.image(entityId, image.assetId, image.role);
@@ -57,6 +60,19 @@ export function ImageFigure({
           data-spoiler-hidden={hidden ? '' : undefined}
           data-animation={moving === undefined ? undefined : playing ? 'playing' : 'paused'}
         />
+        {onOpen && !hidden && (
+          // Over the picture rather than around it, so the play button can sit on top of it
+          // without being a button inside a button.
+          <button
+            type="button"
+            className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+            aria-label={asset.altText ? `View full size: ${asset.altText}` : 'View full size'}
+            title="View full size"
+            onClick={(event) => {
+              onOpen(event.currentTarget);
+            }}
+          />
+        )}
         {moving !== undefined && !hidden && (
           <button
             type="button"

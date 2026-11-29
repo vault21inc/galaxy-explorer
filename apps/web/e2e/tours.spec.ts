@@ -83,7 +83,7 @@ test.describe('guided tours (M8-T10)', () => {
   test('the reader tour runs from start to end, each step finding its target', async ({ page }) => {
     await openMap(page);
     await startTour(page, 'Take the tour');
-    await expect(page.getByRole('region', { name: 'Tour, step 1 of 12' })).toBeFocused();
+    await expect(page.getByRole('region', { name: 'Tour, step 1 of 13' })).toBeFocused();
 
     await expectStep(page, 'move');
     const canvas = await page.locator('canvas').boundingBox();
@@ -99,6 +99,12 @@ test.describe('guided tours (M8-T10)', () => {
     const system = await ringCenter(page);
     await page.mouse.click(system.x, system.y);
 
+    // The pictures step, if what was selected has a picture (D-64).
+    await expect(step(page)).toHaveAttribute('data-tour-step', /pictures|labels/);
+    if ((await step(page).getAttribute('data-tour-step')) === 'pictures') {
+      await expectStep(page, 'pictures', { control: 'images' });
+      await next(page);
+    }
     await expectStep(page, 'labels');
     await page.keyboard.press('l');
 
