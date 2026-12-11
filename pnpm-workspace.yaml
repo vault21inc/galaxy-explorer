@@ -31,6 +31,15 @@ savePrefix: ''
 allowBuilds:
   esbuild: false
 
+# Security fixes in dependencies of dependencies, which CI's `pnpm audit --prod` requires
+# (2026-12-11). Each applies only to the vulnerable versions, so it can go once nothing asks for
+# them. cross-spawn below 7.1.0 has Windows command-injection advisories, and eventsource (under
+# the MCP SDK) pins 7.0.6 exactly. minimatch 11.0.0 to 11.0.6 compiles long wildcards in
+# quadratic time; it comes through glob, under @fastify/swagger-ui.
+overrides:
+  cross-spawn@<7.1.0: 7.1.2
+  minimatch@>=11.0.0 <11.0.7: 11.0.12
+
 # openapi-typescript 7 declares TypeScript 5 as a peer, but generates the API client correctly
 # with our TypeScript 6 (M1-T10); CI's freshness check would show any difference.
 peerDependencyRules:
