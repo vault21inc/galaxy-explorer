@@ -2,6 +2,7 @@ import { schema, type Executor } from '@ge/db';
 import type { ViewMarker } from '@ge/domain';
 import { and, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
 import { named, published } from './view-common.ts';
+import { withParticipants } from './view-participants.ts';
 import type { Viewer } from './visibility.ts';
 
 /**
@@ -42,7 +43,7 @@ function selectMarkers(ex: Executor, where: SQL | undefined) {
 
 type MarkerRow = Awaited<ReturnType<typeof selectMarkers>>[number];
 
-function toMarker(row: MarkerRow): ViewMarker {
+function toMarker(row: MarkerRow): Omit<ViewMarker, 'participants'> {
   const space = row.mode === 'space';
   return {
     id: row.id as ViewMarker['id'],
@@ -79,7 +80,7 @@ export async function loadGalaxyMarkers(
       published(viewer),
     ),
   );
-  return rows.map(toMarker);
+  return withParticipants(ex, rows.map(toMarker), viewer);
 }
 
 /** A system view's markers: in space in its frame. */
@@ -96,5 +97,5 @@ export async function loadSystemMarkers(
       published(viewer),
     ),
   );
-  return rows.map(toMarker);
+  return withParticipants(ex, rows.map(toMarker), viewer);
 }

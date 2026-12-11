@@ -1,6 +1,12 @@
-import { type ViewGroup, type ViewGroupType, type ViewObject, type ViewRoute } from '@ge/domain';
+import {
+  type ViewGroup,
+  type ViewGroupType,
+  type ViewLocated,
+  type ViewObject,
+  type ViewRoute,
+} from '@ge/domain';
 import { List } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useEntityList } from '@/api/hooks.ts';
 import { Button } from '@/components/ui/button.tsx';
 import { Sheet } from '@/components/ui/sheet.tsx';
@@ -10,8 +16,10 @@ import { useEditor } from '@/state/editor.ts';
 import { useSelection } from '@/state/selection.ts';
 import { useSheet } from '@/state/sheet.ts';
 import { useSidePanel } from '@/state/side-panel.ts';
+import { useSpoilerPolicy } from '@/state/spoilers.ts';
 import { Outliner } from './outliner.tsx';
 import type { Person } from './outliner-tree.ts';
+import { peopleInView } from './people-in-view.ts';
 
 /** Enough for any universe's cast; the API pages beyond this. */
 const PEOPLE_LIMIT = 1_000;
@@ -49,6 +57,7 @@ export function OutlinerSlot({
   groupTypes,
   routes,
   subject = null,
+  peopleOf = null,
   emptyNote = null,
 }: {
   universeId: string;
@@ -58,6 +67,11 @@ export function OutlinerSlot({
   routes: readonly ViewRoute[];
   /** A system or orbit view's subject, the outliner's first row. */
   subject?: ViewObject | null;
+  /**
+   * The places and events whose people the People row lists (D-65): a system or orbit view's
+   * own. Null in the galaxy view, which lists the universe's whole cast.
+   */
+  peopleOf?: readonly ViewLocated[] | null;
   /** What an empty view says, in the outliner. */
   emptyNote?: { title: string; hint: string } | null;
 }) {
@@ -65,7 +79,9 @@ export function OutlinerSlot({
   const left = useSidePanel((state) => state.left);
   const listOpen = useSidePanel((state) => state.listOpen);
   const setListOpen = useSidePanel((state) => state.setListOpen);
-  const people = usePeople(universeId);
+  const cast = usePeople(universeId);
+  const policy = useSpoilerPolicy();
+  const people = useMemo(() => peopleInView(cast, peopleOf, policy), [cast, peopleOf, policy]);
   const slim = useLayoutTier() === 'slim';
   const listSheet = useSheet((state) => state.open === 'list');
   useCloseOnChoice(slim && listSheet && !editing);

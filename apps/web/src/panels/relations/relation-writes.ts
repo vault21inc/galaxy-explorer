@@ -12,6 +12,12 @@ type RelationPatch = NonNullable<
 
 /** The writes of the relation sections (M6-T6), through aspect-writes.ts. */
 
+/**
+ * Every relation write also refreshes the view payloads: an event's people are in its pin or
+ * marker, which a system or orbit view's List names (D-65).
+ */
+const VIEWS = [['view']] as const;
+
 export interface Endpoints {
   type: RelationType;
   /** The relation's `from` and `to` ends. */
@@ -23,14 +29,19 @@ export interface Endpoints {
 
 /** Relates two existing entities: "Add “Eisenhorn” to “Siege of Calyx”". */
 export function addRelation(queryClient: QueryClient, ends: Endpoints, description: string) {
-  return writeAspect(queryClient, ends.kinds, 'add them', () =>
-    unwrap(
-      api.POST('/api/v1/entities/{entityId}/relations', {
-        params: { path: { entityId: ends.fromId } },
-        body: { relationType: ends.type, toEntityId: ends.toId },
-        headers: describedAs(description),
-      }),
-    ),
+  return writeAspect(
+    queryClient,
+    ends.kinds,
+    'add them',
+    () =>
+      unwrap(
+        api.POST('/api/v1/entities/{entityId}/relations', {
+          params: { path: { entityId: ends.fromId } },
+          body: { relationType: ends.type, toEntityId: ends.toId },
+          headers: describedAs(description),
+        }),
+      ),
+    VIEWS,
   );
 }
 
@@ -52,28 +63,33 @@ export function createAndRelate(
 ) {
   const { type, kind, name, scope, newEnd, otherId, otherKind } = args;
   const label = entityKinds[kind].label.one.toLowerCase();
-  return writeAspect(queryClient, [kind, otherKind], `create the ${label}`, () =>
-    unwrap(
-      api.POST('/api/v1/batch', {
-        body: {
-          description: `Create ${label} “${name}”`,
-          operations: [
-            { op: 'create' as const, kind, ...scope, data: { name: rt.plain(name) } },
-            newEnd === 'from'
-              ? {
-                  op: 'addRelation' as const,
-                  id: '$op:0',
-                  data: { relationType: type, toEntityId: otherId },
-                }
-              : {
-                  op: 'addRelation' as const,
-                  id: otherId,
-                  data: { relationType: type, toEntityId: '$op:0' },
-                },
-          ],
-        },
-      }),
-    ),
+  return writeAspect(
+    queryClient,
+    [kind, otherKind],
+    `create the ${label}`,
+    () =>
+      unwrap(
+        api.POST('/api/v1/batch', {
+          body: {
+            description: `Create ${label} “${name}”`,
+            operations: [
+              { op: 'create' as const, kind, ...scope, data: { name: rt.plain(name) } },
+              newEnd === 'from'
+                ? {
+                    op: 'addRelation' as const,
+                    id: '$op:0',
+                    data: { relationType: type, toEntityId: otherId },
+                  }
+                : {
+                    op: 'addRelation' as const,
+                    id: otherId,
+                    data: { relationType: type, toEntityId: '$op:0' },
+                  },
+            ],
+          },
+        }),
+      ),
+    VIEWS,
   );
 }
 
@@ -85,14 +101,19 @@ export function updateRelation(
   patch: RelationPatch,
   description: string,
 ) {
-  return writeAspect(queryClient, kinds, 'save it', () =>
-    unwrap(
-      api.PATCH('/api/v1/entities/{entityId}/relations/{relationId}', {
-        params: { path: { entityId: relation.fromEntityId, relationId: relation.id } },
-        body: patch,
-        headers: describedAs(description),
-      }),
-    ),
+  return writeAspect(
+    queryClient,
+    kinds,
+    'save it',
+    () =>
+      unwrap(
+        api.PATCH('/api/v1/entities/{entityId}/relations/{relationId}', {
+          params: { path: { entityId: relation.fromEntityId, relationId: relation.id } },
+          body: patch,
+          headers: describedAs(description),
+        }),
+      ),
+    VIEWS,
   );
 }
 
@@ -103,11 +124,17 @@ export function removeRelation(
   kinds: readonly EntityKind[],
   description: string,
 ) {
-  return writeAspect(queryClient, kinds, 'remove it', async () => {
-    const { error } = await api.DELETE('/api/v1/entities/{entityId}/relations/{relationId}', {
-      params: { path: { entityId: relation.fromEntityId, relationId: relation.id } },
-      headers: describedAs(description),
-    });
-    throwIfRefused(error);
-  });
+  return writeAspect(
+    queryClient,
+    kinds,
+    'remove it',
+    async () => {
+      const { error } = await api.DELETE('/api/v1/entities/{entityId}/relations/{relationId}', {
+        params: { path: { entityId: relation.fromEntityId, relationId: relation.id } },
+        headers: describedAs(description),
+      });
+      throwIfRefused(error);
+    },
+    VIEWS,
+  );
 }

@@ -14,6 +14,7 @@ import {
   type SubjectViewBase,
   type SystemView,
   type ViewLevel,
+  type ViewLocated,
   type ViewObject,
 } from '@ge/domain';
 import { and, asc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
@@ -476,7 +477,8 @@ async function loadSunlight(
 /**
  * `spoilers=exclude` for view payloads: names become their redacted form, memberships flagged
  * as spoilers are left out of outlines, and pins and markers whose location is a spoiler aren't sent at all
- * (ux.md §6). Flags stay, so the client still draws redacted records as redacted.
+ * (ux.md §6). An event's people leave out involvements flagged as spoilers, and a spoiler event
+ * names none (D-65). Flags stay, so the client still draws redacted records as redacted.
  */
 export function excludeViewSpoilers<T extends object>(view: T): T {
   const result = scrubNames(view) as Record<string, unknown>;
@@ -487,7 +489,9 @@ export function excludeViewSpoilers<T extends object>(view: T): T {
     }));
   }
   if (Array.isArray(result.pins)) {
-    result.pins = (result.pins as OrbitView['pins']).filter((pin) => !pin.locationSpoiler);
+    result.pins = (result.pins as OrbitView['pins'])
+      .filter((pin) => !pin.locationSpoiler)
+      .map(withoutSpoilerPeople);
   }
   // The events list (M6-T7): a spoiler location says nothing of where it is.
   if (Array.isArray(result.events)) {
@@ -496,11 +500,21 @@ export function excludeViewSpoilers<T extends object>(view: T): T {
     );
   }
   if (Array.isArray(result.markers)) {
-    result.markers = (result.markers as GalaxyView['markers']).filter(
-      (marker) => !marker.locationSpoiler,
-    );
+    result.markers = (result.markers as GalaxyView['markers'])
+      .filter((marker) => !marker.locationSpoiler)
+      .map(withoutSpoilerPeople);
   }
   return result as T;
+}
+
+/** An event's people without spoilers: who took part in a spoiler event is a spoiler too. */
+function withoutSpoilerPeople<T extends ViewLocated>(located: T): T {
+  return {
+    ...located,
+    participants: located.isSpoiler
+      ? []
+      : located.participants.filter((participant) => !participant.isSpoiler),
+  };
 }
 
 /** Replaces every `namePlain` with the `nameRedacted` next to it, at any depth. */

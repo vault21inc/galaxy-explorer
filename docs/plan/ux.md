@@ -38,6 +38,7 @@ What the app looks like and how it responds to the mouse, trackpad, touch and ke
   - **Reading** (the owner's request after M7-T6): the name stays pinned at the top while the rest scrolls under it. The picture comes next (the cover across the panel, the gallery two to a row), then the summary, then the description. A click or tap on a picture opens it over the whole window (D-64). A description longer than about 265 characters shows its start, cut at a word, with **More**; **Less** folds it again, and a new selection starts folded.
   - In edit mode the form leads, and the images editor keeps its place further down.
 - **Left outliner:** a tree of the current view's contents, grouped by group. It's always available in edit mode, and in view mode through a "List" button. It is also the accessible alternative to the canvas (§10). The History and Map settings panels open in its place, one at a time; closing them brings the outliner back.
+  - **People** come last: in the galaxy view, the universe's characters; in a system or orbit view, only the people involved in its own events (D-65).
 - **Bottom toolbar:** edit mode only.
 - **Overlays:** the shortcut help (`?`, §12), a tour's step (§12), the image viewer (D-64), and toasts in the bottom-right corner.
 - **Capture mode** (§14) hides all of the above and frames the canvas alone, for recording clips.

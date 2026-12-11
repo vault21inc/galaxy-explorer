@@ -6,7 +6,10 @@ import { waitForFirstFrame, waitForIdle } from './test-hooks.ts';
 
 const plain = (source: string) => ({ format: 'plain', source, spoiler: false });
 
-/** A universe with a system, an explorable planet in it, and an event on that planet. */
+/**
+ * A universe with a system, an explorable planet in it, an event on that planet, and a
+ * character in no event.
+ */
 async function setUp(request: APIRequestContext) {
   const slug = `people-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
   const post = async (url: string, data: object) => {
@@ -41,6 +44,7 @@ async function setUp(request: APIRequestContext) {
     data: { mode: 'surface', objectId: planet.id, latDeg: 0, lonDeg: 0 },
   });
   expect(located.ok(), await located.text()).toBe(true);
+  await post(`/api/v1/universes/${universe.id}/characters`, { name: plain('Patience Kys') });
   return {
     url: `/u/${slug}/main`,
     universeId: universe.id,
@@ -86,6 +90,10 @@ test.describe('people involved in events (M6-T6)', () => {
     const panel = page.getByRole('complementary', { name: 'Details' });
     const people = panel.getByRole('region', { name: 'People involved' });
     await expect(people).toBeVisible();
+    // The orbit view's List names the people of its own events only (D-65): none yet.
+    const list = page.getByRole('tree', { name: 'Objects in this view' });
+    await expect(list.getByRole('treeitem', { name: /Calyx I/ })).toBeVisible();
+    await expect(list.getByRole('treeitem', { name: /person/i })).toHaveCount(0);
 
     // Two people, both new: the picker offers to create each, then each gets a role.
     const picker = people.getByRole('combobox', { name: 'Add to People involved' });
@@ -113,6 +121,10 @@ test.describe('people involved in events (M6-T6)', () => {
       'participant',
       'participant',
     ]);
+    // Now the List names them, and still not the character in no event here.
+    await expect(list.getByRole('treeitem', { name: /Gregor Eisenhorn/ })).toBeVisible();
+    await expect(list.getByRole('treeitem', { name: /Gideon Ravenor/ })).toBeVisible();
+    await expect(list.getByRole('treeitem', { name: /Patience Kys/ })).toHaveCount(0);
 
     // Reading: each with their role. Opening one shows the event among theirs.
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
@@ -130,7 +142,9 @@ test.describe('people involved in events (M6-T6)', () => {
     await waitForFirstFrame(page);
     await settle(page, 'galaxy');
     await page.getByRole('button', { name: 'List' }).click();
+    // The galaxy view's List names the universe's whole cast.
     await expect(page.getByRole('treeitem', { name: /Gregor Eisenhorn/ })).toBeVisible();
+    await expect(page.getByRole('treeitem', { name: /Patience Kys/ })).toBeVisible();
     await involved.getByRole('button', { name: 'Siege of Calyx' }).click();
     await settle(page, 'orbit');
     expect(await page.evaluate(() => window.__GE_TEST__?.level()?.subjectId)).toBe(s.planetId);

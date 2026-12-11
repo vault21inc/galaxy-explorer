@@ -81,6 +81,8 @@ export function ViewPanels({
             groupTypes={groupTypes}
             routes={routes}
             subject={subject ?? null}
+            // A system or orbit view lists the people of its own events; the galaxy view, all.
+            peopleOf={subject ? pins : null}
             emptyNote={empty ? { title: emptyTitle, hint: EMPTY_HINT } : null}
           />
         </>

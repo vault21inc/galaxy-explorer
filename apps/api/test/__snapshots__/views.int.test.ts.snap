@@ -513,6 +513,7 @@ exports[`view payloads > match the snapshot for the demo seed (galaxy, system an
         "namePlain": "Hive Spire",
         "nameRedacted": "Hive Spire",
         "nameSpoiler": false,
+        "participants": [],
         "placeId": null,
         "status": "published",
         "version": 1,
@@ -530,6 +531,13 @@ exports[`view payloads > match the snapshot for the demo seed (galaxy, system an
         "namePlain": "Founding of Hive Spire",
         "nameRedacted": "Founding of Hive Spire",
         "nameSpoiler": false,
+        "participants": [
+          {
+            "characterId": "<id 27>",
+            "isSpoiler": false,
+            "relationId": "<id 26>",
+          },
+        ],
         "placeId": "<id 23>",
         "status": "published",
         "version": 1,

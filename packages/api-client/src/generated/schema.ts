@@ -3371,6 +3371,7 @@ export interface components {
             locationSpoiler: boolean;
             categoryId: string | null;
             dateText: string | null;
+            participants: components["schemas"]["ViewParticipantInput"][];
             /** @enum {string} */
             mode: "surface" | "object" | "space" | "place";
             latDeg: number | null;
@@ -3392,6 +3393,7 @@ export interface components {
             locationSpoiler: boolean;
             categoryId: string | null;
             dateText: string | null;
+            participants: components["schemas"]["ViewParticipantInput"][];
             /** @enum {string} */
             mode: "space" | "object";
             objectId: string | null;
@@ -3400,6 +3402,13 @@ export interface components {
                 number,
                 number
             ] | null;
+        };
+        ViewParticipantInput: {
+            /** Format: uuid */
+            relationId: string;
+            /** Format: uuid */
+            characterId: string;
+            isSpoiler: boolean;
         };
         EventListInput: {
             map: {
@@ -5568,6 +5577,7 @@ export interface components {
             locationSpoiler: boolean;
             categoryId: string | null;
             dateText: string | null;
+            participants: components["schemas"]["ViewParticipant"][];
             /** @enum {string} */
             mode: "surface" | "object" | "space" | "place";
             latDeg: number | null;
@@ -5589,6 +5599,7 @@ export interface components {
             locationSpoiler: boolean;
             categoryId: string | null;
             dateText: string | null;
+            participants: components["schemas"]["ViewParticipant"][];
             /** @enum {string} */
             mode: "space" | "object";
             objectId: string | null;
@@ -5597,6 +5608,13 @@ export interface components {
                 number,
                 number
             ] | null;
+        };
+        ViewParticipant: {
+            /** Format: uuid */
+            relationId: string;
+            /** Format: uuid */
+            characterId: string;
+            isSpoiler: boolean;
         };
         EventList: {
             map: {

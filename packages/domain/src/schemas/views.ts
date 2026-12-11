@@ -126,6 +126,19 @@ export const ViewGroupType = z.object({
 });
 export type ViewGroupType = z.infer<typeof ViewGroupType>;
 
+/**
+ * A character involved in an event (its `participant` relation, M6-T6), as a view needs it: a
+ * system or orbit view's List names the people of its own events only (D-65). The character's
+ * name comes from the universe's characters, which the client has already.
+ */
+export const ViewParticipant = z.object({
+  relationId: Uuid,
+  characterId: Uuid,
+  /** The involvement is a potential spoiler (the relation's flag), not the character. */
+  isSpoiler: z.boolean(),
+});
+export type ViewParticipant = z.infer<typeof ViewParticipant>;
+
 /** What pins and markers share: a place or event, how it's named, and its look's inputs. */
 const Located = {
   id: Uuid,
@@ -138,6 +151,8 @@ const Located = {
   locationSpoiler: z.boolean(),
   categoryId: Uuid.nullable(),
   dateText: z.string().nullable(),
+  /** An event's people, in the event's own order; always empty for a place. */
+  participants: z.array(ViewParticipant),
 };
 
 /** A place or event shown as a pin on the globe (E3, E4). */

@@ -4147,6 +4147,12 @@
               "null"
             ]
           },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewParticipantInput"
+            }
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -4193,6 +4199,7 @@
           "locationSpoiler",
           "categoryId",
           "dateText",
+          "participants",
           "mode",
           "latDeg",
           "lonDeg",
@@ -4259,6 +4266,12 @@
               "null"
             ]
           },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewParticipantInput"
+            }
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -4315,9 +4328,33 @@
           "locationSpoiler",
           "categoryId",
           "dateText",
+          "participants",
           "mode",
           "objectId",
           "position"
+        ]
+      },
+      "ViewParticipantInput": {
+        "type": "object",
+        "properties": {
+          "relationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "characterId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "isSpoiler": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "relationId",
+          "characterId",
+          "isSpoiler"
         ]
       },
       "EventListInput": {
@@ -14840,6 +14877,12 @@
               "null"
             ]
           },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewParticipant"
+            }
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -14886,6 +14929,7 @@
           "locationSpoiler",
           "categoryId",
           "dateText",
+          "participants",
           "mode",
           "latDeg",
           "lonDeg",
@@ -14953,6 +14997,12 @@
               "null"
             ]
           },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewParticipant"
+            }
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -15009,9 +15059,34 @@
           "locationSpoiler",
           "categoryId",
           "dateText",
+          "participants",
           "mode",
           "objectId",
           "position"
+        ],
+        "additionalProperties": false
+      },
+      "ViewParticipant": {
+        "type": "object",
+        "properties": {
+          "relationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "characterId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "isSpoiler": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "relationId",
+          "characterId",
+          "isSpoiler"
         ],
         "additionalProperties": false
       },

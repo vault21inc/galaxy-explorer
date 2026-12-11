@@ -1,5 +1,5 @@
 import type { EntityKind } from '@ge/domain';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import { refreshAfterWrite } from '@/api/refresh.ts';
 import { errorMessage } from '@/app/route-states.tsx';
 import { useToasts } from '@/state/toasts.ts';
@@ -15,19 +15,20 @@ export function describedAs(description: string) {
   return { 'X-GE-Batch-Description': encodeURIComponent(description) };
 }
 
-/** Runs one write; `what` finishes "Couldn't …" if it fails. */
+/**
+ * Runs one write; `what` finishes "Couldn't …" if it fails. `also` names other queries the write
+ * changes, such as the view payloads, which carry each event's people (D-65).
+ */
 export async function writeAspect(
   queryClient: QueryClient,
   kinds: readonly EntityKind[],
   what: string,
   write: () => Promise<unknown>,
+  also: readonly QueryKey[] = [],
 ): Promise<boolean> {
   try {
     await write();
-    await refreshAfterWrite(
-      queryClient,
-      [...new Set(kinds)].map((kind) => [kind]),
-    );
+    await refreshAfterWrite(queryClient, [...[...new Set(kinds)].map((kind) => [kind]), ...also]);
     return true;
   } catch (failure) {
     const error = failure instanceof Error ? failure : new Error(String(failure));

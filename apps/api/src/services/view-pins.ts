@@ -2,6 +2,7 @@ import { schema, type Executor } from '@ge/db';
 import type { OrbitView, ViewPin } from '@ge/domain';
 import { and, eq, inArray } from 'drizzle-orm';
 import { named, published } from './view-common.ts';
+import { withParticipants } from './view-participants.ts';
 import type { Viewer } from './visibility.ts';
 
 /**
@@ -41,7 +42,7 @@ function selectPins(ex: Executor, where: ReturnType<typeof and>) {
 
 type PinRow = Awaited<ReturnType<typeof selectPins>>[number];
 
-function toPin(row: PinRow, at?: PinRow): ViewPin {
+function toPin(row: PinRow, at?: PinRow): Omit<ViewPin, 'participants'> {
   return {
     id: row.id as ViewPin['id'],
     kind: row.kind as ViewPin['kind'],
@@ -88,8 +89,9 @@ export async function loadPins(
       )
     : [];
   const placeById = new Map(places.map((place) => [place.id, place]));
-  return [
+  const pins = [
     ...onSubject.map((pin) => toPin(pin)),
     ...atPlaces.map((pin) => toPin(pin, placeById.get(pin.placeId ?? ''))),
   ];
+  return withParticipants(ex, pins, viewer);
 }

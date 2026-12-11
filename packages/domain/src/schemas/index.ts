@@ -82,6 +82,7 @@ export {
   ViewGroupType,
   ViewObject,
   ViewMarker,
+  ViewParticipant,
   EventList,
   EventListItem,
   LocationStep,

@@ -468,6 +468,87 @@ describe('view payloads', () => {
       expect(JSON.stringify(hidden)).not.toContain('Orbital duel');
     }));
 
+  it("pins and markers carry their event's people, without drafts or, when excluded, spoilers (D-65)", () =>
+    run(async (api) => {
+      const f = await buildFixture(api);
+      const gudrun = f.ids[0] ?? '';
+      const siege = f.ids[13] ?? '';
+      const duel = f.ids[15] ?? '';
+      const character = (name: string, extra: object = {}) => ({
+        op: 'create',
+        kind: 'character',
+        universeId: f.universeId,
+        data: { name: rt.plain(name), ...extra },
+      });
+      const involve = (character: string, event: string, extra: object = {}) => ({
+        op: 'addRelation',
+        id: character,
+        data: { relationType: 'participant', toEntityId: event, ...extra },
+      });
+      const built = await api.expect(200, 'POST', '/batch', {
+        description: 'People',
+        operations: [
+          character('Eisenhorn'), // 0
+          character('Ravenor'), // 1
+          character('Kys', { status: 'draft' }), // 2
+          character('Fischig'), // 3, in no event
+          involve('$op:0', siege, { sortKey: 1 }),
+          involve('$op:1', siege, { isSpoiler: true, sortKey: 0 }),
+          involve('$op:2', siege),
+          involve('$op:0', duel),
+          { op: 'create', kind: 'event', mapId: f.mapId, data: { name: rt.plain('Fleet') } }, // 8
+          {
+            op: 'setLocation',
+            id: '$op:8',
+            data: { mode: 'space', objectId: gudrun, x: 7, y: 0, z: 1 },
+          },
+          involve('$op:3', '$op:8'),
+        ],
+      });
+      const [eisenhorn, ravenor, kys, fischig] = (built.body.data.results as { id: string }[]).map(
+        (result) => result.id,
+      );
+      const peopleOf = (located: any[]) =>
+        Object.fromEntries(
+          located.map((item) => [
+            item.namePlain,
+            item.participants.map((p: any) => [p.characterId, p.isSpoiler]),
+          ]),
+        );
+
+      const orbitUrl = `/objects/${f.ids[2] ?? ''}/views/orbit`;
+      const orbit = (await api.expect(200, 'GET', orbitUrl)).body.data;
+      // In the relations' order; a draft character only for editors who ask for drafts.
+      expect(peopleOf(orbit.pins)).toEqual({
+        'Hive Primus': [],
+        'Hidden Vault': [],
+        'Siege of Hive Primus': [
+          [ravenor, true],
+          [eisenhorn, false],
+        ],
+        'Orbital duel': [[eisenhorn, false]],
+      });
+      const siegePin = orbit.pins.find((pin: any) => pin.id === siege);
+      expect(siegePin.participants[0]).toEqual({
+        relationId: expect.any(String),
+        characterId: expect.any(String),
+        isSpoiler: expect.any(Boolean),
+      });
+      const drafts = (await api.expect(200, 'GET', `${orbitUrl}?includeDrafts=true`)).body.data;
+      expect(peopleOf(drafts.pins)['Siege of Hive Primus']).toContainEqual([kys, false]);
+
+      // Excluded: no spoiler involvement, and nobody for a spoiler event.
+      const hidden = (await api.expect(200, 'GET', `${orbitUrl}?spoilers=exclude`)).body.data;
+      expect(peopleOf(hidden.pins)).toEqual({
+        'Hive Primus': [],
+        'Siege of Hive Primus': [[eisenhorn, false]],
+        '▇▇▇▇▇▇▇▇▇▇▇▇': [],
+      });
+
+      const system = (await api.expect(200, 'GET', `/objects/${gudrun}/views/system`)).body.data;
+      expect(peopleOf(system.markers)).toEqual({ Fleet: [[fischig, false]] });
+    }));
+
   it('spoilers=exclude: redacted names, no spoiler memberships, no spoiler-located pins', () =>
     run(async (api) => {
       const f = await buildFixture(api);
