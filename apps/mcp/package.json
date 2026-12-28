@@ -18,7 +18,7 @@
   "dependencies": {
     "@ge/api-client": "workspace:*",
     "@ge/domain": "workspace:*",
-    "@modelcontextprotocol/sdk": "1.32.2"
+    "@modelcontextprotocol/sdk": "1.32.3"
   },
   "devDependencies": {
     "@ge/config": "workspace:*",
